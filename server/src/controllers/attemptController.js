@@ -317,6 +317,27 @@ const getAttemptResult = async (req, res) => {
   }
 };
 
+const getActiveAttempts = async (req, res) => {
+  try {
+    const attempts = await Attempt.find({
+      userId: req.user._id,
+      status: "in_progress",
+      expiresAt: { $gt: new Date() },
+    })
+      .select("_id startedAt expiresAt totalQuestions")
+      .sort({ startedAt: -1 });
+
+    return res.json({
+      success: true,
+      attempts,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 
 module.exports = {
   startAttempt,
@@ -324,4 +345,5 @@ module.exports = {
   saveResponse,
   submitAttempt,
   getAttemptResult,
+  getActiveAttempts,
 };
