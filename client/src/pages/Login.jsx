@@ -42,7 +42,7 @@ const Login = () => {
             Welcome back
           </h1>
           <p className="mt-2 text-sm text-gray-500">
-            Log in to continue to Infinity
+            Log in to continue to Online Test Platform
           </p>
         </div>
 

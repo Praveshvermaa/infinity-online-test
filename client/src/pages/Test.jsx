@@ -33,7 +33,7 @@ const Test = () => {
 
   const submissionStarted = useRef(false);
 
-  // Load the existing attempt.
+  
   useEffect(() => {
     let cancelled = false;
 

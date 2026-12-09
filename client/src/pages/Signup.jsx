@@ -43,7 +43,7 @@ const Signup = () => {
             Create your account
           </h1>
           <p className="mt-2 text-sm text-gray-500">
-            Join Infinity and start practicing
+            Join and start practicing
           </p>
         </div>
 

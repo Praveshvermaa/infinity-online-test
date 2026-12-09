@@ -24,7 +24,7 @@ const Navbar = () => {
           className="flex items-center gap-2 text-xl font-bold text-indigo-600"
         >
           <BookOpen size={23} />
-          Infinity
+          TestHub
         </Link>
 
         {user && (
