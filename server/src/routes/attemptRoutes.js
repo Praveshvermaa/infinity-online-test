@@ -1,18 +1,20 @@
 const router = require("express").Router();
 const {
-  startAttempt,
+ startAttempt,
   getAttempt,
+  getActiveAttempt,
   saveResponse,
   submitAttempt,
   getAttemptResult,
-  getActiveAttempts,
 } = require("../controllers/attemptController");
 const { protect } = require("../middleware/authMiddleware");
 
 router.use(protect);
 
+router.use(protect);
+
 router.post("/start", startAttempt);
-router.get("/active", getActiveAttempts);
+router.get("/active", getActiveAttempt);
 
 router.put("/:attemptId/responses", saveResponse);
 router.post("/:attemptId/submit", submitAttempt);

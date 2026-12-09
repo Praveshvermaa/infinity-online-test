@@ -6,9 +6,59 @@ const Attempt = require("../models/Attempt");
 const TEST_DURATION = 10 * 60 * 1000;
 const QUESTION_COUNT = 10;
 
+// Finalize an attempt and calculate its result.
+const finalizeAttempt = async (attemptId, userId) => {
+  const attempt = await Attempt.findOneAndUpdate(
+    {
+      _id: attemptId,
+      userId,
+      status: "in_progress",
+    },
+    {
+      $set: {
+        status: "submitted",
+        submittedAt: new Date(),
+      },
+    },
+    { new: true }
+  );
+
+  if (!attempt) return null;
+
+  const correctCount = attempt.questions.filter(
+    (question) => question.selectedOption === question.correctOption
+  ).length;
+
+  attempt.correctCount = correctCount;
+  attempt.score = correctCount;
+  attempt.wrongCount = attempt.totalQuestions - correctCount;
+
+  await attempt.save();
+
+  return attempt;
+};
+
+
 // Create a new attempt
 const startAttempt = async (req, res) => {
   try {
+    const existingAttempt = await Attempt.findOne({
+      userId: req.user._id,
+      status: "in_progress",
+    });
+
+    if (existingAttempt) {
+      if (existingAttempt.expiresAt <= new Date()) {
+        await finalizeAttempt(existingAttempt._id, req.user._id);
+      } else {
+        return res.status(409).json({
+          success: false,
+          message: "You already have an active test. Resume it instead.",
+          attemptId: existingAttempt._id,
+        });
+      }
+    }
+
     const questions = await Question.aggregate([
       { $match: { isActive: true } },
       { $sample: { size: QUESTION_COUNT } },
@@ -61,7 +111,7 @@ const startAttempt = async (req, res) => {
 };
 
 
-// Get an existing attempt by ID
+// Get an existing attempt by ID (resume test)
 const getAttempt = async (req, res) => {
   try {
     const { attemptId } = req.params;
@@ -86,8 +136,10 @@ const getAttempt = async (req, res) => {
     }
 
     if (attempt.expiresAt <= new Date()) {
+      await finalizeAttempt(attempt._id, req.user._id);
+
       return res.status(409).json({
-        message: "Your test time has expired. Submit the attempt to view your result.",
+        message: "Your test time has expired. Your attempt has been submitted.",
       });
     }
 
@@ -158,7 +210,6 @@ const saveResponse = async (req, res) => {
       });
     }
 
-    // Atomic update: prevents saving an answer after submission.
     const updatedAttempt = await Attempt.findOneAndUpdate(
       {
         _id: attemptId,
@@ -201,47 +252,7 @@ const submitAttempt = async (req, res) => {
       return res.status(400).json({ message: "Invalid attempt ID" });
     }
 
-    const submittedAt = new Date();
-
-    // MongoDB calculates the score and changes the status atomically.
-    const attempt = await Attempt.findOneAndUpdate(
-      {
-        _id: attemptId,
-        userId: req.user._id,
-        status: "in_progress",
-      },
-      [
-        {
-          $set: {
-            status: "submitted",
-            submittedAt,
-            correctCount: {
-              $size: {
-                $filter: {
-                  input: "$questions",
-                  as: "question",
-                  cond: {
-                    $eq: [
-                      "$$question.selectedOption",
-                      "$$question.correctOption",
-                    ],
-                  },
-                },
-              },
-            },
-          },
-        },
-        {
-          $set: {
-            score: "$correctCount",
-            wrongCount: {
-              $subtract: ["$totalQuestions", "$correctCount"],
-            },
-          },
-        },
-      ],
-      { new: true }
-    );
+    const attempt = await finalizeAttempt(attemptId, req.user._id);
 
     if (!attempt) {
       return res.status(409).json({
@@ -310,6 +321,8 @@ const getAttemptResult = async (req, res) => {
           correctOption: q.correctOption,
           explanation: q.explanation,
         })),
+        startedAt: attempt.startedAt,
+        submittedAt: attempt.submittedAt,
       },
     });
   } catch (error) {
@@ -317,19 +330,39 @@ const getAttemptResult = async (req, res) => {
   }
 };
 
-const getActiveAttempts = async (req, res) => {
+
+// Check whether the student has an active attempt
+const getActiveAttempt = async (req, res) => {
   try {
-    const attempts = await Attempt.find({
+    const attempt = await Attempt.findOne({
       userId: req.user._id,
       status: "in_progress",
-      expiresAt: { $gt: new Date() },
-    })
-      .select("_id startedAt expiresAt totalQuestions")
-      .sort({ startedAt: -1 });
+    });
+
+    if (!attempt) {
+      return res.json({
+        success: true,
+        attempt: null,
+      });
+    }
+
+    if (attempt.expiresAt <= new Date()) {
+      await finalizeAttempt(attempt._id, req.user._id);
+
+      return res.json({
+        success: true,
+        attempt: null,
+      });
+    }
 
     return res.json({
       success: true,
-      attempts,
+      attempt: {
+        _id: attempt._id,
+        startedAt: attempt.startedAt,
+        expiresAt: attempt.expiresAt,
+        totalQuestions: attempt.totalQuestions,
+      },
     });
   } catch (error) {
     return res.status(500).json({
@@ -342,8 +375,8 @@ const getActiveAttempts = async (req, res) => {
 module.exports = {
   startAttempt,
   getAttempt,
+  getActiveAttempt,
   saveResponse,
   submitAttempt,
   getAttemptResult,
-  getActiveAttempts,
 };

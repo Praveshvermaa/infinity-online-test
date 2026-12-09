@@ -1,6 +1,6 @@
 
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, BookOpen } from "lucide-react";
+import { LogOut, BookOpen, History } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 const Navbar = () => {
@@ -28,7 +28,7 @@ const Navbar = () => {
         </Link>
 
         {user && (
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-5">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold text-gray-800">
                 {user.name}
@@ -37,6 +37,16 @@ const Navbar = () => {
                 {user.role}
               </p>
             </div>
+
+            {user.role === "student" && (
+              <Link
+                to="/history"
+                className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-indigo-600"
+              >
+                <History size={17} />
+                <span>History</span>
+              </Link>
+            )}
 
             {user.role === "admin" && (
               <Link

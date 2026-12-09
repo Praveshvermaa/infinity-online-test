@@ -3,9 +3,11 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const AdminRoute = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
-  if (user?.role !== "admin") {
+  if (loading) return <p>Loading...</p>;
+
+  if (!user || user.role !== "admin") {
     return <Navigate to="/dashboard" replace />;
   }
 
