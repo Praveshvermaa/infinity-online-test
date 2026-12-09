@@ -3,6 +3,12 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
+const authCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+};
+
 const signup = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -43,9 +49,7 @@ const signup = async (req, res) => {
     );
 
     res.cookie("infinity_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
+      ...authCookieOptions,
       maxAge: 24 * 60 * 60 * 1000,
     });
 
@@ -86,9 +90,7 @@ const login = async (req, res) => {
     );
 
     res.cookie("infinity_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
+      ...authCookieOptions,
       maxAge: 24 * 60 * 60 * 1000,
     });
 
@@ -119,11 +121,7 @@ const me = async (req, res) => {
 };
 
 const logout = async (req, res) => {
-  res.clearCookie("infinity_token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-  });
+  res.clearCookie("infinity_token", authCookieOptions);
 
   res.json({ success: true, message: "Logged out successfully" });
 };

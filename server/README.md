@@ -92,9 +92,11 @@ All routes require an authenticated admin.
 - Use a strong `JWT_SECRET` (at least 32 characters).
 - Set `MONGODB_URI` to your production database.
 - This backend uses credentialed cookies. The frontend must call Axios with `withCredentials: true`.
-- Configure HTTPS on both frontend and backend in production.
+- Configure HTTPS on both frontend and backend in production. Production auth cookies use `SameSite=None; Secure` so the browser can send them when the frontend and API are deployed on different sites.
 - The Origin check is a basic browser CSRF defense. Keep the frontend origin exact and do not use wildcard CORS.
 - The expiry worker runs in each Node process; use one backend instance for this assignment unless you add a dedicated worker/queue.
+
+The client includes SPA fallback configuration for Netlify/Cloudflare Pages (`public/_redirects`) and Vercel (`vercel.json`). For other static hosts, configure a rewrite from unknown paths to `/index.html` so refreshing routes such as `/dashboard/student` loads the React app.
 
 ## Important limitations to address before production
 
