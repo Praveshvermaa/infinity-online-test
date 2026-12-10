@@ -35,6 +35,15 @@ app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "API is healthy" });
 });
 
+setInterval(async () => {
+  try {
+    await fetch("https://infinity-online-test.onrender.com/api/health");
+    console.log("Backend self-ping successful");
+  } catch (error) {
+    console.error("Backend self-ping failed:", error.message);
+  }
+}, 10 * 60 * 1000);
+
 // Authentication rate limiter
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
